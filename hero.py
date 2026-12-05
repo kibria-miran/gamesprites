@@ -17,9 +17,9 @@ PANT_F = (242, 242, 238, 255)
 PANT_B = (205, 205, 200, 255)
 BOOT = (86, 74, 62, 255)
 BLADE = (245, 248, 255, 255)
+STEEL = (188, 198, 220, 255)
 HILT = (240, 200, 80, 255)
 PARRY_FLASH = (180, 240, 255, 255)
-ARC1 = (255, 240, 160, 210)
 ARC3 = (120, 240, 255, 220)
 GLOW = (238, 196, 82, 255)
 
@@ -97,6 +97,10 @@ def draw_hero(o):
 
     # ---- scimitar ----
     if sword:
+        ghost = o.get('ghost')
+        if ghost:
+            draw_sword(im, hand_f[0] + lean, hand_f[1] + dy,
+                       {'angle': ghost, 'ext': sword.get('ext', 14) - 2, 'ghost': True})
         draw_sword(im, hand_f[0] + lean, hand_f[1] + dy, sword)
 
     # ---- slash arc ----
@@ -141,26 +145,34 @@ def draw_sword(im, hx, hy, s):
     a = math.radians(s['angle'])
     ext = s['ext']
     dx, dyu = math.cos(a), math.sin(a)
-    # hilt behind hand
-    line(im, hx - dx * 2, hy - dyu * 2, hx - dx * 6, hy - dyu * 6, HILT, w=2)
-    P(im, hx - dx * 3 - dyu, hy - dyu * 3 + dx, HILT)
-    P(im, hx - dx * 3 + dyu, hy - dyu * 3 - dx, HILT)
-    # blade with scimitar curve
+    ghost = s.get('ghost', False)
+    edge = with_alpha(STEEL, 105) if ghost else STEEL
+    col = with_alpha((244, 248, 255), 140) if ghost else BLADE
     b1 = ext * 0.55
     b2 = ext - b1
     a2 = a + math.radians(18 if not s.get('flip_curve') else -18)
     mx, my = hx + dx * b1, hy + dyu * b1
     ex, ey = mx + math.cos(a2) * b2, my + math.sin(a2) * b2
-    line(im, hx, hy, mx, my, BLADE, w=2)
-    line(im, mx, my, ex, ey, BLADE, w=2)
-    flash = s.get('flash')
-    if flash:
-        line(im, hx, hy, mx, my, flash, w=1)
-        line(im, mx, my, ex, ey, flash, w=1)
-    glow = s.get('glow', 0)
-    if glow > 0:
-        g = with_alpha(GLOW, int(30 + 110 * glow))
-        line(im, hx - 2, hy - 2, ex + 2 * dx, ey + 2 * dyu, g, w=1)
+    if not ghost:
+        line(im, hx - dx * 2, hy - dyu * 2, hx - dx * 6, hy - dyu * 6, HILT, w=2)
+        P(im, hx - dx * 3 - dyu, hy - dyu * 3 + dx, HILT)
+        P(im, hx - dx * 3 + dyu, hy - dyu * 3 - dx, HILT)
+    line(im, hx, hy, mx, my, edge, w=3)
+    line(im, mx, my, ex, ey, edge, w=3)
+    line(im, hx, hy, mx, my, col, w=1)
+    line(im, mx, my, ex, ey, col, w=1)
+    P(im, ex, ey, col)
+    if not ghost:
+        flash = s.get('flash')
+        if flash:
+            line(im, hx, hy, mx, my, flash, w=1)
+            line(im, mx, my, ex, ey, flash, w=1)
+        glow = s.get('glow', 0)
+        if glow > 0:
+            g = with_alpha(GLOW, int(40 + 120 * glow))
+            line(im, hx - dx, hy - dyu, ex + dx, ey + dyu, g, w=2)
+            if glow > 0.45:
+                disc(im, ex, ey, 2 + int(3 * glow), with_alpha(GLOW, int(80 + 130 * glow)))
 
 
 def draw_flat(im):
@@ -248,15 +260,12 @@ def attack1():
     fr = []
     fr.append(draw_hero({'lean': -2, 'hand_f': (30, 30), 'hand_b': (29, 34),
                          'sword': {'angle': 195, 'ext': 14}}))
-    fr.append(draw_hero({'lean': 3, 'hand_f': (42, 27), 'hand_b': (27, 33),
-                         'sword': {'angle': -8, 'ext': 20},
-                         'arc': {'cx': 34, 'cy': 28, 'r': 20, 'a0': -45, 'a1': 5, 'c': ARC1}}))
-    fr.append(draw_hero({'lean': 3, 'hand_f': (43, 31), 'hand_b': (27, 33),
-                         'sword': {'angle': 8, 'ext': 20},
-                         'arc': {'cx': 34, 'cy': 28, 'r': 21, 'a0': -10, 'a1': 40, 'c': ARC1}}))
+    fr.append(draw_hero({'lean': 3, 'hand_f': (40, 27), 'hand_b': (27, 33),
+                         'sword': {'angle': -8, 'ext': 18}, 'ghost': 195}))
+    fr.append(draw_hero({'lean': 3, 'hand_f': (41, 31), 'hand_b': (27, 33),
+                         'sword': {'angle': 8, 'ext': 18}, 'ghost': -8}))
     fr.append(draw_hero({'lean': 1, 'hand_f': (40, 36), 'hand_b': (28, 35),
-                         'sword': {'angle': 35, 'ext': 17},
-                         'arc': {'cx': 34, 'cy': 28, 'r': 21, 'a0': 30, 'a1': 60, 'c': with_alpha(ARC1, 110)}}))
+                         'sword': {'angle': 35, 'ext': 17}, 'ghost': 8}))
     fr.append(draw_hero({'lean': 0, 'hand_f': (38, 38), 'hand_b': (28, 36),
                          'sword': {'angle': 55, 'ext': 14}}))
     return fr
@@ -267,14 +276,11 @@ def attack2():
     fr.append(draw_hero({'lean': 1, 'hand_f': (40, 36), 'hand_b': (28, 35),
                          'sword': {'angle': 30, 'ext': 18}}))
     fr.append(draw_hero({'lean': 2, 'hand_f': (42, 25), 'hand_b': (27, 32),
-                         'sword': {'angle': -25, 'ext': 20},
-                         'arc': {'cx': 34, 'cy': 28, 'r': 20, 'a0': 40, 'a1': -15, 'c': ARC1}}))
+                         'sword': {'angle': -25, 'ext': 18}, 'ghost': 30}))
     fr.append(draw_hero({'lean': 1, 'hand_f': (41, 20), 'hand_b': (27, 30),
-                         'sword': {'angle': -45, 'ext': 20},
-                         'arc': {'cx': 34, 'cy': 28, 'r': 21, 'a0': -10, 'a1': -55, 'c': ARC1}}))
+                         'sword': {'angle': -45, 'ext': 20}, 'ghost': -25}))
     fr.append(draw_hero({'lean': 0, 'hand_f': (37, 22), 'hand_b': (28, 30),
-                         'sword': {'angle': -60, 'ext': 16},
-                         'arc': {'cx': 34, 'cy': 28, 'r': 20, 'a0': -50, 'a1': -70, 'c': with_alpha(ARC1, 110)}}))
+                         'sword': {'angle': -60, 'ext': 16}, 'ghost': -45}))
     fr.append(draw_hero({'lean': 0, 'hand_f': (36, 26), 'hand_b': (28, 33),
                          'sword': {'angle': -30, 'ext': 14}}))
     return fr
@@ -282,21 +288,21 @@ def attack2():
 
 def attack3():
     fr = []
-    fr.append(draw_hero({'lean': -3, 'dy': 1, 'hand_f': (32, 16), 'hand_b': (29, 32),
-                         'sword': {'angle': -115, 'ext': 18}}))
-    fr.append(draw_hero({'lean': -1, 'dy': 2, 'hand_f': (36, 18), 'hand_b': (28, 33),
-                         'sword': {'angle': -60, 'ext': 24}}))
+    fr.append(draw_hero({'lean': -3, 'dy': 1, 'hand_f': (33, 17), 'hand_b': (29, 32),
+                         'sword': {'angle': -100, 'ext': 14}}))
+    fr.append(draw_hero({'lean': -1, 'dy': 2, 'hand_f': (37, 19), 'hand_b': (28, 33),
+                         'sword': {'angle': -55, 'ext': 20}, 'ghost': -100}))
     fr.append(draw_hero({'lean': 4, 'dy': 1, 'leg_f': (6, 0), 'leg_b': (-5, 0),
-                         'hand_f': (44, 28), 'hand_b': (26, 34),
-                         'sword': {'angle': 12, 'ext': 28},
-                         'arc': {'cx': 34, 'cy': 28, 'r': 23, 'a0': -60, 'a1': 10, 'c': ARC3}}))
+                         'hand_f': (40, 28), 'hand_b': (26, 34),
+                         'sword': {'angle': 12, 'ext': 18}, 'ghost': -55,
+                         'arc': {'cx': 34, 'cy': 28, 'r': 22, 'a0': -60, 'a1': 10, 'c': ARC3}}))
     fr.append(draw_hero({'lean': 3, 'leg_f': (5, 0), 'leg_b': (-4, 0),
-                         'hand_f': (43, 34), 'hand_b': (27, 34),
-                         'sword': {'angle': 30, 'ext': 26},
-                         'arc': {'cx': 34, 'cy': 28, 'r': 24, 'a0': 5, 'a1': 45, 'c': ARC3}}))
+                         'hand_f': (40, 34), 'hand_b': (27, 34),
+                         'sword': {'angle': 30, 'ext': 18}, 'ghost': 12,
+                         'arc': {'cx': 34, 'cy': 28, 'r': 23, 'a0': 5, 'a1': 45, 'c': ARC3}}))
     fr.append(draw_hero({'lean': 1, 'hand_f': (40, 38), 'hand_b': (28, 35),
                          'sword': {'angle': 48, 'ext': 20},
-                         'arc': {'cx': 34, 'cy': 28, 'r': 24, 'a0': 40, 'a1': 65, 'c': with_alpha(ARC3, 120)}}))
+                         'arc': {'cx': 34, 'cy': 28, 'r': 23, 'a0': 40, 'a1': 65, 'c': with_alpha(ARC3, 120)}}))
     fr.append(draw_hero({'lean': 0, 'hand_f': (38, 38), 'hand_b': (28, 36),
                          'sword': {'angle': 58, 'ext': 15}}))
     return fr
@@ -304,13 +310,21 @@ def attack3():
 
 def charge():
     fr = []
-    for i in range(6):
+    poses = [
+        {'dy': 2, 'lean': -1, 'hand_f': (31, 30), 'hand_b': (30, 34), 'angle': 215, 'ext': 13},
+        {'dy': 3, 'lean': -2, 'hand_f': (30, 30), 'hand_b': (30, 34), 'angle': 208, 'ext': 15},
+        {'dy': 4, 'lean': -2, 'hand_f': (29, 29), 'hand_b': (31, 35), 'angle': 200, 'ext': 17},
+        {'dy': 5, 'lean': -3, 'hand_f': (29, 28), 'hand_b': (31, 35), 'angle': 193, 'ext': 19},
+        {'dy': 5, 'lean': -3, 'hand_f': (28, 28), 'hand_b': (32, 35), 'angle': 187, 'ext': 21},
+        {'dy': 6, 'lean': -4, 'hand_f': (32, 27), 'hand_b': (32, 36), 'angle': 181, 'ext': 20},
+    ]
+    for i, p in enumerate(poses):
         g = i / 5.0
-        fr.append(draw_hero({'dy': 3, 'lean': -2,
+        fr.append(draw_hero({'dy': p['dy'], 'lean': p['lean'],
                              'leg_f': (2, 0), 'leg_b': (-2, 0),
-                             'hand_f': (29, 29), 'hand_b': (30, 34),
+                             'hand_f': p['hand_f'], 'hand_b': p['hand_b'],
                              'scarf': 0.5 * i,
-                             'sword': {'angle': 200, 'ext': 16, 'glow': g}}))
+                             'sword': {'angle': p['angle'], 'ext': p['ext'], 'glow': g}}))
     return fr
 
 
@@ -328,52 +342,66 @@ def parry():
 def roll():
     fr = []
     for i in range(5):
-        fr.append(draw_ball(i * 72))
+        fr.append(draw_ball(i * 2 * math.pi / 5))
     return fr
 
 
-def draw_ball(rot_deg):
+def draw_ball(rot):
     im = new_frame()
-    cx, cy, r = 32, 40, 17
-    rot = math.radians(rot_deg)
-    px = im.load()
-    for y in range(cy - r - 2, cy + r + 3):
-        for x in range(cx - r - 2, cx + r + 3):
-            dx, dy = x - cx, y - cy
-            d = math.hypot(dx, dy)
-            if d > r:
-                continue
-            a = (math.atan2(dy, dx) + rot) % (2 * math.pi)
-            seg = int(a / (2 * math.pi / 8)) % 8
-            if d > r - 1.6:
-                c = VEST_DK
-            elif seg in (0, 3, 6):
-                c = VEST if d < r - 3 else VEST_HI
-            elif seg in (1, 5):
-                c = SASH
-            elif seg == 2:
-                c = PANT_F
-            elif seg == 4:
-                c = SCARF
-            else:
-                c = SKIN
-            px[x, y] = c
-    # scarf tip poking out
-    tx = cx + (r + 2) * math.cos(rot + math.radians(100))
-    ty = cy + (r + 2) * math.sin(rot + math.radians(100))
-    rect(im, int(tx) - 1, int(ty) - 1, int(tx) + 1, int(ty) + 1, SCARF)
+    cx, cy, r = 32, 41, 16
+    disc(im, cx, cy, r, VEST)
+    for y in range(cy - r, cy + r + 1):
+        for x in range(cx - r, cx + r + 1):
+            d = math.hypot(x - cx, y - cy)
+            if d > r - 2 and d <= r:
+                P(im, x, y, VEST_DK)
+    # tucked limbs crossing the ball (rotating with the roll)
+    t = rot + math.pi / 2
+    kx1, ky1 = cx + 10 * math.cos(t), cy + 10 * math.sin(t)
+    kx2, ky2 = cx - 10 * math.cos(t), cy - 10 * math.sin(t)
+    line(im, kx1, ky1, kx2, ky2, SASH, w=4)
+    # cap on the rim
+    hx = cx + (r - 5) * math.cos(rot)
+    hy = cy + (r - 5) * math.sin(rot)
+    disc(im, hx, hy, 5, CAP)
+    disc(im, hx, hy, 2, lighten(CAP, 1.2))
+    # boots on the opposite rim
+    fx = cx + (r - 4) * math.cos(rot + math.pi)
+    fy = cy + (r - 4) * math.sin(rot + math.pi)
+    rect(im, fx - 2, fy - 2, fx + 2, fy + 2, BOOT)
+    # face patch
+    sx = cx + (r - 6) * math.cos(rot + 2.3)
+    sy = cy + (r - 6) * math.sin(rot + 2.3)
+    disc(im, sx, sy, 4, SKIN)
+    P(im, sx + 1, sy, HAIR)
+    # scarf tail streaming behind
+    tx = cx + (r + 3) * math.cos(rot + math.pi)
+    ty = cy + (r + 3) * math.sin(rot + math.pi)
+    line(im, cx + (r - 2) * math.cos(rot + math.pi), cy + (r - 2) * math.sin(rot + math.pi),
+         tx, ty, SCARF, w=3)
     return im
 
 
 def hurt():
     fr = []
-    for i, lean in enumerate((-4, -6, -3)):
-        fr.append(draw_hero({'lean': lean, 'dy': 1,
-                             'hand_f': (33, 24), 'hand_b': (24, 28),
-                             'leg_f': (-2, 0), 'leg_b': (2, 0),
-                             'scarf': 1.5 + i,
-                             'sword': {'angle': 110, 'ext': 12},
-                             'tint': ((210, 60, 60), 80)}))
+    fr.append(draw_hero({'lean': -5, 'dy': 0,
+                         'hand_f': (35, 18), 'hand_b': (22, 26),
+                         'leg_f': (-4, 0), 'leg_b': (3, 1),
+                         'scarf': 1.2,
+                         'sword': {'angle': 150, 'ext': 11},
+                         'tint': ((210, 60, 60), 90)}))
+    fr.append(draw_hero({'lean': -8, 'dy': 3,
+                         'hand_f': (30, 16), 'hand_b': (21, 30),
+                         'leg_f': (-6, 1), 'leg_b': (4, 0),
+                         'scarf': 2.6,
+                         'sword': {'angle': 125, 'ext': 10},
+                         'tint': ((210, 60, 60), 130)}))
+    fr.append(draw_hero({'lean': -2, 'dy': 1,
+                         'hand_f': (36, 30), 'hand_b': (26, 34),
+                         'leg_f': (2, 0), 'leg_b': (-3, 0),
+                         'scarf': 0.6,
+                         'sword': {'angle': 85, 'ext': 12},
+                         'tint': ((210, 60, 60), 60)}))
     return fr
 
 
@@ -398,12 +426,13 @@ def death():
 
 def stealth():
     fr = []
-    for i in range(3):
-        fr.append(draw_hero({'dy': 8, 'lean': 3,
-                             'leg_f': (4, 0), 'leg_b': (-4, 0),
-                             'hand_f': (36, 42), 'hand_b': (27, 40),
+    legs = (((5, 0), (-5, 0)), ((7, 0), (-6, 1)), ((5, 0), (-5, 0)))
+    for i, (lf, lb) in enumerate(legs):
+        fr.append(draw_hero({'dy': 12, 'lean': 4,
+                             'leg_f': lf, 'leg_b': lb,
+                             'hand_f': (37, 40), 'hand_b': (26, 42),
                              'scarf': 0.6 * i,
-                             'sword': {'angle': 40, 'ext': 10},
+                             'sword': {'angle': 25, 'ext': 8},
                              'alpha': 128}))
     return fr
 

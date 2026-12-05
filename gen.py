@@ -64,6 +64,18 @@ for name, (nframes, feet) in SPEC.items():
     px = sheet.load()
     if all(px[x, y][3] == 0 for y in range(0, 64, 7) for x in range(0, sheet.width, 13)):
         fails.append(f'{name}: sheet may be empty')
+    # frame-edge clipping check (boss may touch bottom row 63 = its baseline)
+    for i, f in enumerate(frames):
+        px = f.load()
+        clipped = False
+        for y in range(64):
+            for x in range(64):
+                if px[x, y][3] > 40 and (y == 0 or x == 0 or x == 63 or (y == 63 and feet != 63)):
+                    fails.append(f'{name} frame {i}: art clipped at frame edge ({x},{y})')
+                    clipped = True
+                    break
+            if clipped:
+                break
 
 pk = bpt.pickup_frames()
 for name, frames in pk.items():

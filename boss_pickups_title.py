@@ -43,9 +43,9 @@ def boss_base(o):
     P(im, 30 + lean, shoulder_y - 6, (30, 26, 24, 255))
     rect(im, 31 + lean, shoulder_y - 2, 34 + lean, shoulder_y - 1, darken(BSKIN, 0.85))
     # tall hat
-    ht = shoulder_y - 30
+    ht = max(2, shoulder_y - 22)
     for i, y in enumerate(range(ht, shoulder_y - 8)):
-        w = 2 + int((y - ht) * 0.5)
+        w = 2 + int((y - ht) * 0.55)
         c = HAT if (y - ht) % 6 else HAT_DK
         rect(im, 32 - w + lean + hat_tilt, y, 32 + w + lean + hat_tilt, y, c)
     rect(im, 25 + lean + hat_tilt, shoulder_y - 9, 39 + lean + hat_tilt, shoulder_y - 8, HAT)
@@ -54,7 +54,7 @@ def boss_base(o):
     sx = 44 + lean
     staff_top = shoulder_y - 12
     if o.get('staff_raised'):
-        staff_top = shoulder_y - 20
+        staff_top = shoulder_y - 14
         sx = 40 + lean
     if o.get('slam', 0):
         line(im, 40 + lean, shoulder_y - 4, 52 + lean, bottom - 2, (158, 106, 52, 255), w=3)
@@ -104,8 +104,8 @@ def boss_charge():
 
 
 def boss_fire():
-    return [boss_base({'flame': 1.0, 'fireball': 52, 'hand_dy': -4}),
-            boss_base({'fireball': 60, 'hand_dy': -4})]
+    return [boss_base({'flame': 1.0, 'fireball': 46, 'hand_dy': -4}),
+            boss_base({'fireball': 57, 'hand_dy': -4})]
 
 
 def boss_teleport():
@@ -276,22 +276,31 @@ def title_art(path):
         px[x, y] = GND2
     # rooftop in foreground-left with Aladdin silhouette
     ROOF = (30, 16, 40, 255)
-    rect(im, 0, 470, 260, 486, ROOF)
-    rect(im, 0, 486, 260, H, (22, 12, 30, 255))
-    for x in range(0, 260, 34):
+    rect(im, 0, 470, 300, 486, ROOF)
+    rect(im, 0, 486, 300, H, (22, 12, 30, 255))
+    for x in range(0, 300, 34):
         rect(im, x, 458, x + 20, 470, ROOF)
-    AL = (18, 10, 26, 255)
-    # standing figure, silhouette (simplified Aladdin: cap + sash)
-    rect(im, 96, 400, 116, 470, AL)          # legs/body
-    rect(im, 98, 380, 114, 402, AL)          # torso
-    rect(im, 100, 362, 112, 382, AL)         # head
-    rect(im, 98, 356, 114, 364, AL)          # cap
-    P(im, 116, 360, AL)
-    rect(im, 92, 396, 100, 440, AL)          # arm
+    AL = (24, 13, 34, 255)
+    RIM = (122, 58, 96, 255)
+    # large standing figure, silhouette (simplified Aladdin: cap + sash)
+    parts = [
+        (138, 344, 174, 356),                    # cap
+        (142, 354, 170, 380),                    # head
+        (144, 380, 170, 424),                    # torso
+        (142, 412, 172, 422),                    # sash
+        (148, 424, 160, 470),                    # back leg
+        (160, 424, 172, 470),                    # front leg
+        (134, 388, 146, 432),                    # back arm
+        (168, 384, 182, 402),                    # sword arm raised
+    ]
+    for x0, y0, x1, y1 in parts:
+        rect(im, x0 + 3, y0, x1 + 3, y1, RIM)
+    for x0, y0, x1, y1 in parts:
+        rect(im, x0, y0, x1, y1, AL)
     # scarf blowing right
-    line(im, 98, 372, 130, 362, AL, w=3)
-    line(im, 130, 362, 152, 366, AL, w=2)
+    line(im, 150, 368, 200, 352, AL, w=5)
+    line(im, 200, 352, 240, 358, AL, w=3)
     # scimitar silhouette
-    line(im, 100, 440, 118, 428, (200, 200, 210, 255), w=2)
+    line(im, 180, 400, 216, 374, (226, 226, 238, 255), w=4)
     im.convert('RGB').save(path)
     return im

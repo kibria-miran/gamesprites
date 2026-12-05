@@ -55,18 +55,25 @@ def guard_base(o):
     rect(im, 28 + lean, foot - 40 + dy, 28 + lean, foot - 39 + dy, GUARD['helm_dk'])
     # arms
     limb(im, 36 + lean, foot - 32 + dy, 38 + lean, foot - 24 + dy, GUARD['armor_dk'])
-    # spear upright in front hand
+    # spear in front hand: upright, raised diagonally, or thrust
     if spear:
         sx = 40 + lean
-        tip_y = foot - 52 + dy + o.get('spear_dy', 0)
-        butt_y = foot - 2 + dy
         if o.get('spear_thrust'):
             tx = o.get('thrust', 0)
-            line(im, sx - 6 + tx, foot - 28 + dy, sx + 16 + tx, foot - 28 + dy, GUARD['spear'], w=2)
-            disc(im, sx + 19 + tx, foot - 28 + dy, 3, GUARD['spear'])
-            P(im, sx + 21 + tx, foot - 28 + dy, (255, 255, 255, 255))
-            rect(im, sx + 8 + tx, foot - 30 + dy, sx + 12 + tx, foot - 26 + dy, GUARD['skin'])
+            line(im, sx - 8 + tx, foot - 28 + dy, sx + 10 + tx, foot - 28 + dy, GUARD['spear'], w=2)
+            disc(im, sx + 13 + tx, foot - 28 + dy, 2, GUARD['spear'])
+            P(im, sx + 15 + tx, foot - 28 + dy, (255, 255, 255, 255))
+            rect(im, sx + 2 + tx, foot - 30 + dy, sx + 6 + tx, foot - 26 + dy, GUARD['skin'])
+        elif o.get('spear_raised'):
+            tx, ty = sx + 11, foot - 48 + dy
+            line(im, sx - 7, foot - 4 + dy, tx, ty, GUARD['spear'], w=2)
+            vline(im, tx + 1, ty - 1, ty + 12, darken(GUARD['spear'], 0.85))
+            disc(im, tx + 2, ty - 2, 2, GUARD['spear'])
+            P(im, tx + 3, ty - 4, (255, 255, 255, 255))
+            rect(im, sx - 2, foot - 30 + dy, sx + 3, foot - 28 + dy, GUARD['skin'])
         else:
+            tip_y = foot - 48 + dy
+            butt_y = foot - 2 + dy
             vline(im, sx, tip_y, butt_y, GUARD['spear'])
             vline(im, sx + 1, tip_y, butt_y, darken(GUARD['spear'], 0.85))
             disc(im, sx, tip_y - 3, 3, GUARD['spear'])
@@ -77,9 +84,11 @@ def guard_base(o):
         if glow:
             g = with_alpha((255, 80, 60), int(30 + 90 * glow))
             if o.get('spear_thrust'):
-                disc(im, sx + 19 + o.get('thrust', 0), foot - 28 + dy, 5, g)
+                disc(im, sx + 13 + o.get('thrust', 0), foot - 28 + dy, 5, g)
+            elif o.get('spear_raised'):
+                disc(im, sx + 13, foot - 50 + dy, 5, g)
             else:
-                disc(im, sx, tip_y - 3, 5, g)
+                disc(im, sx, foot - 51 + dy, 5, g)
     return im
 
 
@@ -93,8 +102,8 @@ def guard_walk():
 
 def guard_telegraph():
     fr = []
-    for i, g in enumerate((0.3, 1.0)):
-        fr.append(guard_base({'dy': 1, 'lean': -2, 'spear': True, 'spear_dy': -6 - 2 * i,
+    for i, g in enumerate((0.4, 1.0)):
+        fr.append(guard_base({'dy': 1, 'lean': -2, 'spear': True, 'spear_raised': True,
                               'leg_f': (-2, 0), 'leg_b': (2, 0), 'glow': g}))
     return fr
 
@@ -102,8 +111,8 @@ def guard_telegraph():
 def guard_attack():
     fr = []
     fr.append(guard_base({'spear': True, 'spear_thrust': False, 'dy': 0}))
-    fr.append(guard_base({'spear': True, 'spear_thrust': True, 'thrust': 8, 'lean': 3, 'leg_f': (4, 0), 'leg_b': (-4, 0)}))
-    fr.append(guard_base({'spear': True, 'spear_thrust': True, 'thrust': 12, 'lean': 3, 'leg_f': (4, 0), 'leg_b': (-4, 0)}))
+    fr.append(guard_base({'spear': True, 'spear_thrust': True, 'thrust': 2, 'lean': 2, 'leg_f': (4, 0), 'leg_b': (-4, 0)}))
+    fr.append(guard_base({'spear': True, 'spear_thrust': True, 'thrust': 5, 'lean': 2, 'leg_f': (5, 0), 'leg_b': (-5, 0)}))
     return fr
 
 
@@ -154,7 +163,8 @@ def archer_base(o):
         hline(im, pull_x, bow_x + 12, hand_y, (200, 180, 140, 255))
         P(im, bow_x + 13, hand_y, (220, 220, 230, 255))
     if release:
-        hline(im, bow_x + 8, bow_x + 22, hand_y, (255, 250, 220, 200))
+        hline(im, bow_x + 8, bow_x + 19, hand_y, (255, 250, 220, 200))
+        P(im, bow_x + 20, hand_y, (255, 255, 255, 230))
     return im
 
 
@@ -176,7 +186,7 @@ def archer_charge():
 def archer_fire():
     fr = []
     fr.append(archer_base({'draw': 0.0, 'release': True, 'lean': 1}))
-    fr.append(archer_base({'draw': 0.0, 'release': True, 'lean': 2, 'leg_f': (2, 0)}))
+    fr.append(archer_base({'draw': 0.0, 'release': True, 'lean': 1, 'leg_f': (2, 0)}))
     return fr
 
 
@@ -213,15 +223,15 @@ def mage_base(o):
     # staff in front hand
     sx = 40 + lean
     if not fire:
-        vline(im, sx, top - 14, foot, MAGE['staff'])
-        vline(im, sx + 1, top - 14, foot, darken(MAGE['staff'], 0.8))
-        disc(im, sx, top - 17, 3, orb)
-        disc(im, sx - 1, top - 18, 1, lighten(orb, 1.3))
+        vline(im, sx, top - 12, foot, MAGE['staff'])
+        vline(im, sx + 1, top - 12, foot, darken(MAGE['staff'], 0.8))
+        disc(im, sx, top - 15, 3, orb)
+        disc(im, sx - 1, top - 16, 1, lighten(orb, 1.3))
     else:
         tx = o.get('thrust', 0)
-        line(im, sx - 4 + tx, top - 6, sx + 14 + tx, top - 10, MAGE['staff'], w=2)
-        disc(im, sx + 17 + tx, top - 10, 4, orb)
-        disc(im, sx + 16 + tx, top - 11, 2, (255, 255, 230, 255))
+        line(im, sx - 4 + tx, top - 6, sx + 11 + tx, top - 10, MAGE['staff'], w=2)
+        disc(im, sx + 13 + tx, top - 10, 3, orb)
+        disc(im, sx + 12 + tx, top - 11, 1, (255, 255, 230, 255))
     # arms
     if arms_up:
         limb(im, 36 + lean, top + 4, sx - 2, top - 8 - int(4 * arms_up), MAGE['robe_dk'])
@@ -251,8 +261,8 @@ def mage_charge():
 
 def mage_fire():
     fr = []
-    fr.append(mage_base({'fire': True, 'thrust': 2, 'orb': (255, 210, 75, 255)}))
-    fr.append(mage_base({'fire': True, 'thrust': 8, 'orb': (255, 210, 75, 255)}))
+    fr.append(mage_base({'fire': True, 'thrust': 1, 'orb': (255, 210, 75, 255)}))
+    fr.append(mage_base({'fire': True, 'thrust': 5, 'orb': (255, 210, 75, 255)}))
     return fr
 
 
@@ -290,7 +300,7 @@ def brute_base(o):
     hx = 44 + lean
     if raise_w > 0:
         hx = 40 + lean
-        hy = foot - 50 + dy + int((1 - raise_w) * 6)
+        hy = foot - 34 + dy + int((1 - raise_w) * 6)
     if stagger:
         hx = 42 + lean
         hy = foot - 12 + dy
@@ -302,10 +312,10 @@ def brute_base(o):
     # blade carried low / raised / smashing
     bx = hx + 4
     if raise_w > 0 and smash == 0:
-        line(im, hx, hy, hx + 2, hy - 14, BRUTE['blade'], w=2)
+        line(im, hx, hy, hx + 2, hy - 12, BRUTE['blade'], w=2)
         rect(im, hx - 1, hy - 2, hx + 5, hy, BRUTE['blade_dk'])
-        rect(im, hx, hy - 26, hx + 4, hy - 14, BRUTE['blade'])
-        rect(im, hx + 4, hy - 26, hx + 4, hy - 14, BRUTE['blade_dk'])
+        rect(im, hx, hy - 20, hx + 4, hy - 12, BRUTE['blade'])
+        rect(im, hx + 4, hy - 20, hx + 4, hy - 12, BRUTE['blade_dk'])
     elif smash > 0:
         line(im, hx, hy, hx + 10, hy + 6, BRUTE['blade'], w=2)
         rect(im, hx + 10, hy + 4, hx + 14, hy + 16, BRUTE['blade'])
@@ -314,15 +324,15 @@ def brute_base(o):
         line(im, hx, hy, hx + 12, hy + 2, BRUTE['blade'], w=2)
         rect(im, hx + 12, hy, hx + 17, hy + 6, BRUTE['blade_dk'])
     else:
-        line(im, hx, hy, hx + 10, hy + 6, BRUTE['blade'], w=2)
-        rect(im, hx + 10, hy + 4, hx + 26, hy + 8, BRUTE['blade'])
-        rect(im, hx + 10, hy + 8, hx + 26, hy + 9, BRUTE['blade_dk'])
+        line(im, hx, hy, hx + 8, hy + 5, BRUTE['blade'], w=2)
+        rect(im, hx + 8, hy + 3, hx + 17, hy + 7, BRUTE['blade'])
+        rect(im, hx + 8, hy + 7, hx + 17, hy + 8, BRUTE['blade_dk'])
     if o.get('glow', 0):
         g = with_alpha((255, 70, 50), int(40 + 80 * o['glow']))
         if raise_w > 0:
-            disc(im, hx + 2, hy - 22, 5, g)
+            disc(im, hx + 2, hy - 14, 4, g)
         else:
-            disc(im, hx + 20, hy + 6, 5, g)
+            disc(im, hx + 13, hy + 5, 5, g)
     return im
 
 
